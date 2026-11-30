@@ -1,0 +1,4 @@
+sampleProject/build/*
+sampleProject/.cache/*
+sfmlGraphicsPipeline/build/*
+sfmlGraphicsPipeline/.cache/*
