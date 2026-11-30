@@ -1,4 +1,2 @@
-Squelette_TP_2026/sampleProject/build/*
-Squelette_TP_2026/sampleProject/.cache/*
-Squelette_TP_2026/sfmlGraphicsPipeline/build/*
-Squelette_TP_2026/sfmlGraphicsPipeline/.cache/*
+**/build/
+**/.cache/
