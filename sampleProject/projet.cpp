@@ -26,7 +26,6 @@ std::vector<GeometricTransformation> circleAnimation(const glm::vec3 center,
   std::vector<GeometricTransformation> animation =
       std::vector<GeometricTransformation>(steps);
 
-  // TODO: animate orientation
   auto scale = glm::vec3(1);
 
   for (int i = 0; i < steps; i++) {
@@ -95,7 +94,6 @@ void initialize_scene(Viewer &viewer) {
   HierarchicalRenderable::addChild(systemRenderable, marbleRenderable);
 
   // Create fish
-  // FIXME: our poor fish suffered from .obj import
   std::string fishModelPath = "../models/fish.obj";
   std::string fishTexPath = "../textures/fish.png";
   auto fish = std::make_shared<TexturedMeshRenderable>(
