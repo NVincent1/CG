@@ -1,3 +1,4 @@
+#include "dynamics/Particle.hpp"
 #include <ShaderProgram.hpp>
 #include <Viewer.hpp>
 
@@ -18,11 +19,12 @@
 #include <dynamics/SpringForceFieldRenderable.hpp>
 #include <dynamics/SpringListRenderable.hpp>
 #include <dynamics/ControlledForceFieldRenderable.hpp>
+#include <vector>
 
-void springs(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePtr &systemRenderable);
+ParticlePtr springs(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePtr &systemRenderable, float x, float z);
 
 
-void initialize_scene( Viewer& viewer )
+std::vector<ParticlePtr> initialize_scene( Viewer& viewer, int n )
 {
     //Set up a shader and add a 3D frame.
     ShaderProgramPtr flatShader = std::make_shared<ShaderProgram>(  "../../sfmlGraphicsPipeline/shaders/flatVertex.glsl", 
@@ -47,10 +49,17 @@ void initialize_scene( Viewer& viewer )
     //Uncomment only one of the following line
 
     //particles(viewer, system, systemRenderable);
-    springs(viewer, system, systemRenderable);
+    std::vector<ParticlePtr> t(n);
+    float a = 0;
+    for (auto& x : t) {
+        x = springs(viewer, system, systemRenderable, sin(a),cos(a));
+        a += 2*M_PI/n;
+    }
 
     //Finally activate animation
     viewer.startAnimation();
+
+    return t;
     // Set up a shader and add a 3D frame.
 }
 
@@ -58,7 +67,7 @@ int main()
 {
     glm::vec4 background_color(0.7,0.7,0.7,1);
 	Viewer viewer(1280,720,background_color);
-	initialize_scene(viewer);
+	std::vector<ParticlePtr> v = initialize_scene(viewer, 6);
 
 	while( viewer.isRunning() )
 	{
@@ -66,12 +75,20 @@ int main()
 		viewer.animate();
 		viewer.draw();
 		viewer.display();
+        if (viewer.getTime() > 20) {
+            for (auto& x : v)
+                x -> setVelocity({-2,0,0});
+        }
+        else if (viewer.getTime() > 10) {
+            for (auto& x : v)
+                x -> setVelocity({1.5,0,0});
+        }
 	}	
 
 	return EXIT_SUCCESS;
 }
 
-void springs(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePtr &systemRenderable)
+ParticlePtr springs(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePtr &systemRenderable, float x, float z)
 {
     //Initialize a shader for the following renderables
     ShaderProgramPtr flatShader = std::make_shared<ShaderProgram>(  "../../sfmlGraphicsPipeline/shaders/flatVertex.glsl",
@@ -87,15 +104,18 @@ void springs(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePt
 
     //Create particles on a squared uniform grid starting at origin
     std::vector<ParticlePtr> particles;
-    glm::vec3 origin(0.25,0,0.25), displacement(0.0,0.0,0.0);
-    int particlePerLine = 10;
+    glm::vec3 origin(0.25+x,0,0.25+z), displacement(0.0,0.0,0.0);
+    int particlePerLine = 6;
     float gridWidth=1.0, gridHeight=1.0;
     float xstep = gridWidth / (float)(particlePerLine-1);
     float zstep = gridHeight / (float)(particlePerLine-1);
+
+    float l0 = 0.5*gridWidth / (particlePerLine-1);
+
     particles.resize(particlePerLine);
     for( size_t i = 0; i < particlePerLine; ++ i )
     {
-            displacement = glm::vec3(i*xstep, 0.0, 0*zstep);
+            displacement = glm::vec3(i*xstep,0.0, 0.0);
             px = origin + displacement;
             particles[i] = std::make_shared<Particle>( px, pv, pm, pr );
             system->addParticle( particles[i] );
@@ -109,7 +129,7 @@ void springs(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePt
     }
 
     //Initialize springs attributes (stiffness, rest length, damping)
-    float stiffness = 4e3, l0 = gridWidth / (particlePerLine-1), damping = 1.0;
+    float stiffness = 1e3, damping = 5.0;
 
     //Create springs between particles of the grid, horizontally and vertically
     //Store them in a list
@@ -128,7 +148,7 @@ void springs(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePt
     system->addForceField( gravityForceField );
 
     //Initialize a force field that apply to all the particles of the system to simulate vicosity (air friction)
-    float dampingCoefficient = 1.0;
+    float dampingCoefficient = 2.0;
     DampingForceFieldPtr dampingForceField = std::make_shared<DampingForceField>(system->getParticles(), dampingCoefficient);
     system->addForceField(dampingForceField);
 
@@ -144,4 +164,6 @@ void springs(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePt
     //Display gravity
     ConstantForceFieldRenderablePtr gravityRenderable = std::make_shared<ConstantForceFieldRenderable>(flatShader, gravityForceField);
     HierarchicalRenderable::addChild( systemRenderable, gravityRenderable );
+
+    return particles[0];
 }

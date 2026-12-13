@@ -146,6 +146,11 @@ void DynamicSystem::computeSimulationStep()
     {
         f->addForce();
     }
+    for(ParticlePtr p : m_particles)
+    {
+        if (p->isFixed())
+            p->setForce(glm::vec3(0.0,0.0,0.0));
+    }
 
     //Integrate position and velocity of particles
     m_solver->solve(m_dt, m_particles);
