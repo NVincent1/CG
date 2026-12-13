@@ -3,10 +3,7 @@
 #include "glm/detail/type_vec.hpp"
 #include "glm/fwd.hpp"
 #include "glm/gtc/quaternion.hpp"
-#include "glm/gtx/matrix_decompose.hpp"
 # include <glm/gtx/compatibility.hpp>
-#include <iostream>
-#include <ostream>
 
 void KeyframeCollection::add( const GeometricTransformation& transformation, float time )
 {
@@ -32,7 +29,6 @@ glm::mat4 KeyframeCollection::interpolateTransformation( float time ) const
         float ti1 = result[1].first;
         auto Mi1 = result[1].second;
         float f = 0;
-        std::cerr << result[0].first << ',' << result[1].first << ':' << effective_time << std::endl;
         if (ti != ti1) {
             f = (time - ti)/(ti1-ti);
         }
