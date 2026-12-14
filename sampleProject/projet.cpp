@@ -231,10 +231,20 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
   // like a stone falling in the sea
   auto marble = std::make_shared<Particle>(glm::vec3(15, 8, 0),
                                            glm::vec3(-6, 0, 0), 1, 0.2);
+  // TODO: switch to a textured particle renderable?
   system->addParticle(marble);
   auto marbleRenderable =
       std::make_shared<ParticleRenderable>(defaultShader, marble);
   HierarchicalRenderable::addChild(systemRenderable, marbleRenderable);
+
+  // Add a on the same path as the particle
+  auto marbleLight = std::make_shared<PointLight>(
+      glm::vec3(0, -2, 0), glm::vec3(0, 0, 0), glm::vec3(1, 0, 0),
+      glm::vec3(1, 0, 0), 0, 0.5, 0);
+  viewer.addPointLight(marbleLight);
+  auto marbleLightRenderable =
+      std::make_shared<PointLightRenderable>(defaultShader, marbleLight);
+  // viewer.addRenderable(marbleLightRenderable);
 
   // Create jellyfish
   // TODO: replace with proper model
