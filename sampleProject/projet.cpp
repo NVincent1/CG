@@ -338,10 +338,12 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
   animateMarbleLight(marbleLight);
 
   // Create jellyfish
-  // TODO: replace with proper model
   auto tuple =
       tentacles(viewer, system, systemRenderable, 0.55, 8, -0.25, -0.25);
-  auto jellyfish = std::make_shared<CubeMeshRenderable>(defaultShader, false);
+  std::string jellyfishModelPath = "../models/jellyfish.obj";
+  glm::vec3 jfAmbiant = {47.0 / 256, 177.0 / 256, 127.0 / 256}, jfDiffuse = {0.5, 0.5, 0.7}, jfSpecular = {0, 0, 0};
+  auto jellyfishMaterial = std::make_shared<Material>(jfAmbiant, jfDiffuse, jfSpecular, 0);
+  auto jellyfish = std::make_shared<LightedMeshRenderable>(phongShader, jellyfishModelPath, jellyfishMaterial);
   HierarchicalRenderable::addChild(systemRenderable, jellyfish);
   for (auto t : tuple) {
     HierarchicalRenderable::addChild(jellyfish, std::get<1>(t));
