@@ -83,8 +83,104 @@ void animateJellyfish(KeyframedHierarchicalRenderablePtr jellyfish) {
   pos += glm::vec3{-6, 0, -0.5};
   transfo = {pos, orient, scale};
   jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  // bounce (surprise)
+  time += 0.2;
+  pos += glm::vec3{0, 0.2, 0};
+  orient = glm::quat({0, M_PI / 2, 0});
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+  time += 0.2;
+  pos -= glm::vec3{0, 0.2, 0};
+  orient = glm::quat({0, M_PI, 0});
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  // move to exit (faster than arrival)
+  time += 1.5;
+  pos -= glm::vec3{-6, 0, -0.5};
+  orient = glm::quat({0, 2, 0});
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  time += 3;
+  pos -= glm::vec3{-2.5, 0, -11};
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  time += 3;
+  pos += glm::vec3{15, 0, 0};
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
 }
 
+void animateMarbleLight(KeyframedHierarchicalRenderablePtr marbleLight) {
+  glm::quat orient = {1, 0, 0, 0};
+  glm::vec3 scale = {1, 1, 1};
+  // marble light follows the light at first
+  marbleLight->addGlobalTransformKeyframe(
+      GeometricTransformation{{15, 8, 0}, orient, scale}, 0);
+  marbleLight->addGlobalTransformKeyframe(
+      GeometricTransformation{{6.5, -2.8, 0}, orient, scale}, 2.06);
+  marbleLight->addGlobalTransformKeyframe(
+      GeometricTransformation{{-30, -2.8, 0}, orient, scale}, 14.6);
+
+  // visible in the corner
+  marbleLight->addGlobalTransformKeyframe(
+      GeometricTransformation{{-15, 0, -10}, orient, scale}, 15);
+  marbleLight->addGlobalTransformKeyframe(
+      GeometricTransformation{{-15, 0, -10}, orient, scale}, 19);
+  marbleLight->addGlobalTransformKeyframe(
+      GeometricTransformation{{-25, 0, -10}, orient, scale}, 25);
+}
+
+void animateFish(KeyframedHierarchicalRenderablePtr fish,
+                 KeyframedHierarchicalRenderablePtr fishLight) {
+  // TODO: somehow we cannot add the light as a child to the fish, so we
+  // manually animate it here (but it lacks proper orientation animation).
+  glm::vec3 lightOffset = glm::vec3(0, 2.5, 0);
+
+  // jellyfish gets scared at sec. 30, so stay idle until this point
+  float time = 30;
+  glm::quat orient = glm::quat({0, 1.5, 0});
+  glm::vec3 scale = {1, 1, 1}, pos = {-21, -2.5, -8};
+
+  fish->addGlobalTransformKeyframe({pos, orient, scale}, 0);
+  fishLight->addGlobalTransformKeyframe({pos + lightOffset, orient, scale}, 0);
+  fish->addGlobalTransformKeyframe({pos, orient, scale}, time);
+  fishLight->addGlobalTransformKeyframe({pos + lightOffset, orient, scale},
+                                        time);
+
+  // follow the jellyfish (just a bit faster)
+  time += 1.5;
+  pos = glm::vec3{-19, -2.5, -12};
+  orient = glm::quat({0, -M_PI / 4, 0});
+  fish->addGlobalTransformKeyframe({pos, orient, scale}, time);
+  fishLight->addGlobalTransformKeyframe({pos + lightOffset, orient, scale},
+                                        time);
+
+  // copied from animateJellyfish
+  time += 1.4;
+  pos -= glm::vec3{-6, 0, -0.5};
+  orient = glm::quat({0, 0, 0});
+  fish->addGlobalTransformKeyframe({pos, orient, scale}, time);
+  fishLight->addGlobalTransformKeyframe({pos + lightOffset, orient, scale},
+                                        time);
+
+  time += 2.9;
+  pos -= glm::vec3{-2.5, 0, -11};
+  orient = glm::quat({0, -M_PI / 4, 0});
+  fish->addGlobalTransformKeyframe({pos, orient, scale}, time);
+  fishLight->addGlobalTransformKeyframe({pos + lightOffset, orient, scale},
+                                        time);
+
+  time += 2.9;
+  pos += glm::vec3{15, 0, 0};
+  orient = glm::quat({0, 0, 0});
+  fish->addGlobalTransformKeyframe({pos, orient, scale}, time);
+  fishLight->addGlobalTransformKeyframe({pos + lightOffset, orient, scale},
+                                        time);
+}
 
 std::tuple<ParticlePtr, SpringListRenderablePtr> tentacle(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePtr &systemRenderable, float x, float z)
 {
@@ -198,7 +294,6 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
   viewer.addRenderable(systemRenderable);
 
   // Create ground plane
-  // TODO: add normals texture
   std::string sandColorTexture = "../textures/sand/basecolor.png";
   std::string sandNormalTexture = "../textures/sand/normal.png";
   auto ground = std::make_shared<MultiTexturedQuadRenderable>(
@@ -238,13 +333,12 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
   HierarchicalRenderable::addChild(systemRenderable, marbleRenderable);
 
   // Add a on the same path as the particle
-  auto marbleLight = std::make_shared<PointLight>(
-      glm::vec3(0, -2, 0), glm::vec3(0, 0, 0), glm::vec3(1, 0, 0),
-      glm::vec3(1, 0, 0), 0, 0.5, 0);
+  glm::vec3 marbleColor = {207.0 / 256, 216.0 / 256, 154.0 / 256};
+  auto marbleLight =
+      std::make_shared<PointLight>(glm::vec3(0, -2, 0), glm::vec3(0, 0, 0),
+                                   marbleColor, marbleColor, 0, 0.2, 0.3);
   viewer.addPointLight(marbleLight);
-  auto marbleLightRenderable =
-      std::make_shared<PointLightRenderable>(defaultShader, marbleLight);
-  // viewer.addRenderable(marbleLightRenderable);
+  animateMarbleLight(marbleLight);
 
   // Create jellyfish
   // TODO: replace with proper model
@@ -264,19 +358,11 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
       textureShader, fishModelPath, fishTexPath);
   viewer.addRenderable(fish);
   // Put a light on the fish's lamp
-  auto fishLight = std::make_shared<PointLight>(
-      glm::vec3(1.5, 3, 0), glm::vec3(0, 0, 0), glm::vec3(1, 0, 0),
-      glm::vec3(1, 0, 0), 1, 0.5, 0);
-  auto fishLightRenderable =
-      std::make_shared<PointLightRenderable>(defaultShader, fishLight);
+  auto fishLight =
+      std::make_shared<PointLight>(glm::vec3(1.5, 3, 0), glm::vec3(0, 0, 0),
+                                   marbleColor, marbleColor, 0, 0.2, 0.3);
   viewer.addPointLight(fishLight);
-  // HierarchicalRenderable::addChild(fish, fishLight); FIXME: THIS LINE CRASHES
-  // THE PROGRAM
-  // DEBUG ONLY:
-  HierarchicalRenderable::addChild(fish, fishLightRenderable);
-  transform = getTranslationMatrix(-21, -2.5, -8) *
-              getRotationMatrix(1.5, 0, 1, 0) * getScaleMatrix(1);
-  fish->setGlobalTransform(transform);
+  animateFish(fish, fishLight);
 
   // Define a directional light for the whole scene
   glm::vec3 d_direction = glm::normalize(glm::vec3(-1.0, -1.0, -1.0));

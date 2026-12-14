@@ -19,10 +19,10 @@ ParticleRenderable::ParticleRenderable(ShaderProgramPtr program, const ParticleP
     // Need to unpack the indices
     unpack(uvec3_indices, m_indices);
 
-    // WARN: (not reusable) use a grey color for the marble
+    // WARN: (not reusable) use a specific color for the marble
     m_colors.resize( m_positions.size() );
     for( size_t i = 0; i < m_positions.size(); ++ i )
-        m_colors[i] = glm::vec4{0.3, 0.3, 0.3, 1.0};
+        m_colors[i] = glm::vec4{207.0 / 256,  216.0 / 256, 154.0 / 256, 1.0};
 
     update_all_buffers();
 }

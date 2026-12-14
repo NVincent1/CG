@@ -1,6 +1,7 @@
 #version 400
 
 // TODO: use a material instead of hardcoded values
+// currently set to some sand color
 uniform vec3  m_ambient   = vec3(0.58, 0.34, 0.18);
 uniform vec3  m_diffuse   = vec3(1, 1, 1);
 uniform vec3  m_specular  = vec3(0.1, 0.1, 0.1);
