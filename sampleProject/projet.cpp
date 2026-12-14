@@ -15,6 +15,9 @@
 #include "lighting/LightedMeshRenderable.hpp"
 #include "lighting/Material.hpp"
 #include "lighting/PointLightRenderable.hpp"
+#include "dynamics/ParticleListRenderable.hpp"
+#include <dynamics/SpringForceFieldRenderable.hpp>
+#include <dynamics/SpringListRenderable.hpp>
 #include "texturing/TexturedMeshRenderable.hpp"
 #include "texturing/TexturedPlaneRenderable.hpp"
 #include <GeometricTransformation.hpp>
@@ -38,7 +41,7 @@ void animateJellyfish(KeyframedHierarchicalRenderablePtr jellyfish) {
   jellyfish->addGlobalTransformKeyframe(transfo, time);
 
   // wake up
-  pos += glm::vec3{0, 0.5, 0};
+  pos += glm::vec3{0, 2, 0};
   time += 2;
   transfo = {pos, orient, scale};
   jellyfish->addGlobalTransformKeyframe(transfo, time);
@@ -82,7 +85,83 @@ void animateJellyfish(KeyframedHierarchicalRenderablePtr jellyfish) {
   jellyfish->addGlobalTransformKeyframe(transfo, time);
 }
 
-void initialize_scene(Viewer &viewer) {
+
+std::tuple<ParticlePtr, SpringListRenderablePtr> tentacle(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePtr &systemRenderable, float x, float z)
+{
+    //Initialize a shader for the following renderables
+    ShaderProgramPtr flatShader = std::make_shared<ShaderProgram>(  "../../sfmlGraphicsPipeline/shaders/flatVertex.glsl",
+                                                                    "../../sfmlGraphicsPipeline/shaders/flatFragment.glsl");
+    ShaderProgramPtr instancedShader = std::make_shared<ShaderProgram>(  "../../sfmlGraphicsPipeline/shaders/instancedVertex.glsl",
+                                                                    "../../sfmlGraphicsPipeline/shaders/instancedFragment.glsl");
+    viewer.addShaderProgram( flatShader );
+    viewer.addShaderProgram( instancedShader );
+
+    //Initialize particle attributes (radius, mass)
+    float pr = 0.1, pm = 10.0;
+    glm::vec3 px(0.0,0.0,0.0), pv(0.0,0.0,0.0);
+
+    //Create particles on a squared uniform grid starting at origin
+    std::vector<ParticlePtr> particles;
+    glm::vec3 origin(0.25+x,0,0.25+z), displacement(0.0,0.0,0.0);
+    int particlePerLine = 5;
+    float gridWidth=1.0, gridHeight=1.0;
+    float xstep = gridWidth / (float)(particlePerLine-1);
+    float zstep = gridHeight / (float)(particlePerLine-1);
+
+    float l0 = 0.5*gridWidth / (particlePerLine-1);
+
+    particles.resize(particlePerLine);
+    for( size_t i = 0; i < particlePerLine; ++ i )
+    {
+            displacement = glm::vec3(i*xstep,0.0, 0.0);
+            px = origin + displacement;
+            particles[i] = std::make_shared<Particle>( px, pv, pm, pr );
+            system->addParticle( particles[i] );
+    }
+
+    //Fix particles on the y-borders
+    for( size_t j = 0; j < particlePerLine; ++ j )
+    {
+        particles[0]->setFixed( true );
+        // particles[10*particlePerLine+j]->setFixed( true );
+    }
+
+    //Initialize springs attributes (stiffness, rest length, damping)
+    float stiffness = 1e3, damping = 5.0;
+
+    //Create springs between particles of the grid, horizontally and vertically
+    //Store them in a list
+    std::list<SpringForceFieldPtr> springForceFields;
+    //Border case 2
+    for( size_t i = 1; i < particlePerLine; ++ i )
+    {
+        SpringForceFieldPtr spring = std::make_shared<SpringForceField>( particles[(i-1)], particles[i], stiffness, l0, damping );
+        springForceFields.push_back(spring);
+        system->addForceField( spring );
+    }
+
+
+    //Create a particleListRenderable to efficiently visualize the particles of the system
+    //ParticleListRenderablePtr particleListRenderable = std::make_shared<ParticleListRenderable>( instancedShader, particles);
+
+    //Create a springListRenderable to efficiently visualize the springs of the system
+    SpringListRenderablePtr springsRenderable = std::make_shared<SpringListRenderable>(flatShader, springForceFields);
+    //HierarchicalRenderable::addChild( particleListRenderable, springsRenderable );
+
+    return {particles[0],springsRenderable};
+}
+
+std::vector<std::tuple<ParticlePtr, SpringListRenderablePtr>> tentacles(Viewer& viewer, DynamicSystemPtr& system, DynamicSystemRenderablePtr &systemRenderable, float sz, int n_tentacle, float x, float z) {
+	std::vector<std::tuple<ParticlePtr, SpringListRenderablePtr>> tentacles(n_tentacle);
+	float a = 0;
+	for (auto& t : tentacles) {
+		t = tentacle(viewer, system, systemRenderable, x+sz*sin(a), z+sz*cos(a));
+		a += 2*M_PI/n_tentacle;
+	}
+	return tentacles;
+}
+
+std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
   // Initialize shaders
   auto textureShader = std::make_shared<ShaderProgram>(
       "../../sfmlGraphicsPipeline/shaders/simpleTextureVertex.glsl",
@@ -155,8 +234,12 @@ void initialize_scene(Viewer &viewer) {
 
   // Create jellyfish
   // TODO: replace with proper model
+  auto tuple = tentacles(viewer, system, systemRenderable, 0.55, 8, -0.25, -0.25);
   auto jellyfish = std::make_shared<CubeMeshRenderable>(defaultShader, false);
   HierarchicalRenderable::addChild(systemRenderable, jellyfish);
+  for (auto t : tuple) {
+    HierarchicalRenderable::addChild(jellyfish, std::get<1>(t));
+  }
   animateJellyfish(jellyfish);
 
   // Create fish
@@ -197,6 +280,12 @@ void initialize_scene(Viewer &viewer) {
   auto dampingForceField = std::make_shared<DampingForceField>(
       system->getParticles(), dampingCoefficient);
   system->addForceField(dampingForceField);
+
+  std::vector<ParticlePtr> ret;
+  for (auto x : tuple) {
+    ret.push_back(std::get<0>(x));
+  }
+  return ret;
 }
 
 int main() {
