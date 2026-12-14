@@ -166,11 +166,8 @@ const sf::Image & TexturedMeshRenderable::image() const
     return m_image;
 }
 
-void TexturedMeshRenderable::updateTextureOption()
+void TexturedMeshRenderable::updateTextureOption(float factor)
 {
-    //Resize texture coordinates factor
-    float factor=10.0;
-
     //Bind the texture
     glBindTexture(GL_TEXTURE_2D, m_texId);
 
@@ -243,12 +240,16 @@ void TexturedMeshRenderable::do_keyPressedEvent( sf::Event& e )
     if(e.key.code == sf::Keyboard::F6){
         m_wrap_option = ++m_wrap_option % 5;
         LOG(info, "Texture wrapping set to : "<<wrap_option_names[m_wrap_option]);
+        updateTextureOption(10);
     }
 
     if(e.key.code == sf::Keyboard::F7){
         m_filter_option = ++m_filter_option % 3;
         LOG(info, "Texture filtering set to : "<<filter_option_names[m_filter_option]);
+        updateTextureOption(10);
     }
+}
 
-    updateTextureOption();
+void TexturedMeshRenderable::setWrapOption(unsigned int option) {
+  m_wrap_option = option;
 }
