@@ -60,6 +60,7 @@ void main(){
 
     // Let's harcode some diffuse shading with two directional lights.
     // We use the tilted normal instead of the surfel normal for the diffuse factor computation
+    // TODO: either use lightning as in phong shaders, or hardcode scene light direction
     vec3 light1_dir = normalize(vec3(sin(time), 0.5 * cos(0.5*time), cos(time)));
     vec3 light2_dir = normalize(vec3(-1, sin(0.75*time), -1));
     vec4 light1_color = vec4(0.7,0.7,0.9,1); // blue-ish

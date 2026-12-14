@@ -1,5 +1,6 @@
 #include "./../../include/texturing/MultiTexturedQuadRenderable.hpp"
 #include "./../../include/gl_helper.hpp"
+#include "Utils.hpp"
 
 #include <GL/glew.h>
 #include <SFML/Graphics/Image.hpp>
@@ -16,35 +17,40 @@ MultiTexturedQuadRenderable::MultiTexturedQuadRenderable(
     const std::string &filename2)
     : MeshRenderable(shaderProgram, false), m_tBuffer(0), m_texId1(0),
       m_texId2(0) {
-  m_positions.clear();
-  m_normals.clear();
-  m_tcoords.clear();
-
-  // Intialize geometry
-  m_positions.push_back({-1, 0, -1});
-  m_positions.push_back({-1, 0, 1});
-  m_positions.push_back({1, 0, 1});
-  m_positions.push_back({1, 0, -1});
-
-  m_normals.push_back({0, 1, 0});
-  m_normals.push_back({0, 1, 0});
-  m_normals.push_back({0, 1, 0});
-  m_normals.push_back({0, 1, 0});
-  m_tcoords.push_back({0, 0});
-  m_tcoords.push_back({0, 1});
-  m_tcoords.push_back({1, 1});
-  m_tcoords.push_back({1, 0});
-
-  m_colors.resize(m_positions.size(), glm::vec4(1.0, 1.0, 1.0, 1.0));
-
+  getUnitPlane(m_positions, m_normals, m_tcoords);
   // Load images
   m_image1.loadFromFile(filename1);
   m_image1.flipVertically();
   m_image2.loadFromFile(filename2);
   m_image2.flipVertically();
 
+  m_colors.resize(m_positions.size(), glm::vec4(1.0, 1.0, 1.0, 1.0));
+
+  for (size_t i = 0; i < m_tcoords.size(); ++i) {
+    m_tcoords[i] = glm::vec2{m_tcoords[i].x * 2 - 1, m_tcoords[i].y * 2 - 1};
+    m_tcoords[i] *= 4;
+  }
+
   gen_buffers();
   update_all_buffers();
+
+  // use REPEAT wrap for both textures
+  glBindTexture(GL_TEXTURE_2D, m_texId1);
+  glcheck(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT));
+  glcheck(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT));
+  // glcheck(glBindBuffer(GL_ARRAY_BUFFER, m_tBuffer));
+  // glcheck(glBufferData(GL_ARRAY_BUFFER, m_tcoords.size() * sizeof(glm::vec2),
+  //                     m_tcoords.data(), GL_STATIC_DRAW));
+
+  glBindTexture(GL_TEXTURE_2D, m_texId2);
+  glcheck(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT));
+  glcheck(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT));
+
+  glBindTexture(GL_TEXTURE_2D, 0);
+
+  glcheck(glBindBuffer(GL_ARRAY_BUFFER, m_tBuffer));
+  glcheck(glBufferData(GL_ARRAY_BUFFER, m_tcoords.size() * sizeof(glm::vec2),
+                       m_tcoords.data(), GL_STATIC_DRAW));
 }
 
 void MultiTexturedQuadRenderable::update_buffers() {

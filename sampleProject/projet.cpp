@@ -12,18 +12,18 @@
 #include "dynamics/Particle.hpp"
 #include "dynamics/ParticleRenderable.hpp"
 #include "glm/detail/type_vec.hpp"
+#include "lighting/DirectionalLightRenderable.hpp"
 #include "lighting/LightedMeshRenderable.hpp"
 #include "lighting/Material.hpp"
 #include "lighting/PointLightRenderable.hpp"
-#include "dynamics/ParticleListRenderable.hpp"
-#include <dynamics/SpringForceFieldRenderable.hpp>
-#include <dynamics/SpringListRenderable.hpp>
+#include "texturing/MultiTexturedQuadRenderable.hpp"
 #include "texturing/TexturedMeshRenderable.hpp"
-#include "texturing/TexturedPlaneRenderable.hpp"
 #include <GeometricTransformation.hpp>
 #include <ShaderProgram.hpp>
 #include <Viewer.hpp>
 #include <cassert>
+#include <dynamics/SpringForceFieldRenderable.hpp>
+#include <dynamics/SpringListRenderable.hpp>
 #include <memory>
 #include <vector>
 
@@ -174,6 +174,11 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
       "../../sfmlGraphicsPipeline/shaders/defaultFragment.glsl");
   viewer.addShaderProgram(defaultShader);
 
+  auto phongShader = std::make_shared<ShaderProgram>(
+      "../../sfmlGraphicsPipeline/shaders/phongVertex.glsl",
+      "../../sfmlGraphicsPipeline/shaders/phongFragment.glsl");
+  viewer.addShaderProgram(phongShader);
+
   auto multiTexNormalShader = std::make_shared<ShaderProgram>(
       "../../sfmlGraphicsPipeline/shaders/multiTextureVertex.glsl",
       "../../sfmlGraphicsPipeline/shaders/multiTextureNormalFragment.glsl");
@@ -195,14 +200,12 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
   // Create ground plane
   // TODO: add normals texture
   std::string sandColorTexture = "../textures/sand/basecolor.png";
-  auto ground = std::make_shared<TexturedPlaneRenderable>(textureShader,
-                                                          sandColorTexture);
+  std::string sandNormalTexture = "../textures/sand/normal.png";
+  auto ground = std::make_shared<MultiTexturedQuadRenderable>(
+      multiTexNormalShader, sandColorTexture, sandNormalTexture);
   glm::mat4 transform = getTranslationMatrix(0, -3, 0) *
                         getRotationMatrix(M_PI / 2, 1, 0, 0) *
                         getScaleMatrix(100);
-  // set wrap option to REPEAT
-  ground->setWrapOption(1);
-  ground->updateTextureOption(20);
   ground->setGlobalTransform(transform);
   HierarchicalRenderable::addChild(systemRenderable, ground);
 
@@ -213,12 +216,12 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
 
   // Create castle
   std::string castleModelPath = "../models/castle.obj";
-  glm::vec3 sandAmbiant = {253 / 256, 226 / 256, 153 / 256},
+  glm::vec3 sandAmbiant = {140.0 / 256, 115.0 / 256, 80.0 / 256},
             sandDiffuse = {0.7, 0.7, 0.5}, sandSpecular = {0, 0, 0};
   auto sandMaterial =
       std::make_shared<Material>(sandAmbiant, sandDiffuse, sandSpecular, 0);
   auto castle = std::make_shared<LightedMeshRenderable>(
-      defaultShader, castleModelPath, sandMaterial);
+      phongShader, castleModelPath, sandMaterial);
   transform = getTranslationMatrix(-15, -3.5, -2) *
               getRotationMatrix(M_PI / 2, 0, 1, 0) * getScaleMatrix(1);
   castle->setGlobalTransform(transform);
@@ -235,7 +238,8 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
 
   // Create jellyfish
   // TODO: replace with proper model
-  auto tuple = tentacles(viewer, system, systemRenderable, 0.55, 8, -0.25, -0.25);
+  auto tuple =
+      tentacles(viewer, system, systemRenderable, 0.55, 8, -0.25, -0.25);
   auto jellyfish = std::make_shared<CubeMeshRenderable>(defaultShader, false);
   HierarchicalRenderable::addChild(systemRenderable, jellyfish);
   for (auto t : tuple) {
@@ -263,6 +267,26 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
   transform = getTranslationMatrix(-21, -2.5, -8) *
               getRotationMatrix(1.5, 0, 1, 0) * getScaleMatrix(1);
   fish->setGlobalTransform(transform);
+
+  // Define a directional light for the whole scene
+  glm::vec3 d_direction = glm::normalize(glm::vec3(-1.0, -1.0, -1.0));
+  glm::vec3 d_ambient(0.5, 0.5, 0.5), d_diffuse(0.3, 0.3, 0.1),
+      d_specular(0.3, 0.3, 0.1);
+  glm::vec3 lightPosition(0.0, 5.0, 8.0);
+  DirectionalLightPtr directionalLight = std::make_shared<DirectionalLight>(
+      d_direction, d_ambient, d_diffuse, d_specular);
+  directionalLight->setGlobalTransform(getTranslationMatrix(lightPosition) *
+                                       directionalLight->getGlobalTransform());
+  DirectionalLightRenderablePtr directionalLightRenderable =
+      std::make_shared<DirectionalLightRenderable>(defaultShader,
+                                                   directionalLight);
+  auto localTransformation = getScaleMatrix(0.5);
+  directionalLightRenderable->setLocalTransform(localTransformation);
+  viewer.addDirectionalLight(directionalLight);
+  viewer.addRenderable(directionalLightRenderable);
+
+  viewer.setBackgroundColor(
+      glm::vec4{24.0 / 256, 68.0 / 256, 127.0 / 256, 1.0});
 
   // Add gravity to the scene
   auto gravityForceField = std::make_shared<ConstantForceField>(
