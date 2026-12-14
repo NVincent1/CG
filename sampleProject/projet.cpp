@@ -1,6 +1,7 @@
 #include "CubeMeshRenderable.hpp"
 #include "FrameRenderable.hpp"
 #include "HierarchicalRenderable.hpp"
+#include "KeyframedHierarchicalRenderable.hpp"
 #include "Renderable.hpp"
 #include "Utils.hpp"
 #include "dynamics/ConstantForceField.hpp"
@@ -11,6 +12,8 @@
 #include "dynamics/Particle.hpp"
 #include "dynamics/ParticleRenderable.hpp"
 #include "glm/detail/type_vec.hpp"
+#include "lighting/LightedMeshRenderable.hpp"
+#include "lighting/Material.hpp"
 #include "lighting/PointLightRenderable.hpp"
 #include "texturing/TexturedMeshRenderable.hpp"
 #include "texturing/TexturedPlaneRenderable.hpp"
@@ -21,27 +24,62 @@
 #include <memory>
 #include <vector>
 
-/// Creates a vector of `steps` GeometricTransformation in order to animate a
-/// model rotating around `center` with the given `radius`.
-std::vector<GeometricTransformation> circleAnimation(const glm::vec3 center,
-                                                     float radius, int steps) {
-  assert(steps > 0);
-  std::vector<GeometricTransformation> animation =
-      std::vector<GeometricTransformation>(steps);
+void animateJellyfish(KeyframedHierarchicalRenderablePtr jellyfish) {
+  GeometricTransformation transfo;
+  glm::vec3 pos, scale = {1, 1, 1};
+  glm::quat orient = glm::quat({0, 0, 0});
+  float time = 0;
+  pos = {6.5, -2.8, 0};
 
-  auto scale = glm::vec3(1);
+  // stall for 4 sec
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, 0);
+  time += 4;
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
 
-  for (int i = 0; i < steps; i++) {
-    auto angle = 2 * M_PI * i / steps;
-    auto pos = center + radius * glm::vec3(glm::cos(angle), 0, glm::sin(angle));
-    // TODO: generalize to rotations around axes other than y
-    auto angles = glm::vec3(0, -M_PI / 2 - angle, 0);
-    auto orientation = glm::quat(angles);
-    auto transfo = GeometricTransformation(pos, orientation, scale);
-    animation[i] = transfo;
-  }
+  // wake up
+  pos += glm::vec3{0, 0.5, 0};
+  time += 2;
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
 
-  return animation;
+  // move towards the castle
+  pos += glm::vec3{-16, 0, 0};
+  time += 10;
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  // look left
+  time += 1;
+  transfo = {pos, glm::quat({0, 1, 0}), scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  // then right, see light
+  time += 2;
+  transfo = {pos, glm::quat({0, -1, 0}), scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  time += 0.3;
+  orient = glm::quat({0, -1.8, 0});
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  // move towards the light
+  time += 7;
+  pos += glm::vec3{-2.5, 0, -11};
+  orient = glm::quat({0, -2, 0});
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  // rotate a bit
+  time += 1;
+  orient = glm::quat({0, 0, 0});
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
+
+  time += 3;
+  pos += glm::vec3{-6, 0, -0.5};
+  transfo = {pos, orient, scale};
+  jellyfish->addGlobalTransformKeyframe(transfo, time);
 }
 
 void initialize_scene(Viewer &viewer) {
@@ -55,6 +93,11 @@ void initialize_scene(Viewer &viewer) {
       "../../sfmlGraphicsPipeline/shaders/defaultVertex.glsl",
       "../../sfmlGraphicsPipeline/shaders/defaultFragment.glsl");
   viewer.addShaderProgram(defaultShader);
+
+  auto multiTexNormalShader = std::make_shared<ShaderProgram>(
+      "../../sfmlGraphicsPipeline/shaders/multiTextureVertex.glsl",
+      "../../sfmlGraphicsPipeline/shaders/multiTextureNormalFragment.glsl");
+  viewer.addShaderProgram(multiTexNormalShader);
 
   auto frame = std::make_shared<FrameRenderable>(defaultShader);
   viewer.addRenderable(frame);
@@ -71,9 +114,9 @@ void initialize_scene(Viewer &viewer) {
 
   // Create ground plane
   // TODO: add normals texture
-  std::string sand_color_texture = "../textures/sand/basecolor.png";
+  std::string sandColorTexture = "../textures/sand/basecolor.png";
   auto ground = std::make_shared<TexturedPlaneRenderable>(textureShader,
-                                                          sand_color_texture);
+                                                          sandColorTexture);
   glm::mat4 transform = getTranslationMatrix(0, -3, 0) *
                         getRotationMatrix(M_PI / 2, 1, 0, 0) *
                         getScaleMatrix(100);
@@ -88,6 +131,19 @@ void initialize_scene(Viewer &viewer) {
       std::make_shared<Plane>(glm::vec3(0, 1, 0), glm::vec3(0, -3, 0));
   system->addPlaneObstacle(plane);
 
+  // Create castle
+  std::string castleModelPath = "../models/castle.obj";
+  glm::vec3 sandAmbiant = {253 / 256, 226 / 256, 153 / 256},
+            sandDiffuse = {0.7, 0.7, 0.5}, sandSpecular = {0, 0, 0};
+  auto sandMaterial =
+      std::make_shared<Material>(sandAmbiant, sandDiffuse, sandSpecular, 0);
+  auto castle = std::make_shared<LightedMeshRenderable>(
+      defaultShader, castleModelPath, sandMaterial);
+  transform = getTranslationMatrix(-15, -3.5, -2) *
+              getRotationMatrix(M_PI / 2, 0, 1, 0) * getScaleMatrix(1);
+  castle->setGlobalTransform(transform);
+  viewer.addRenderable(castle);
+
   // Create marble falling on the jellyfish, waking it up
   // like a stone falling in the sea
   auto marble = std::make_shared<Particle>(glm::vec3(15, 8, 0),
@@ -100,11 +156,8 @@ void initialize_scene(Viewer &viewer) {
   // Create jellyfish
   // TODO: replace with proper model
   auto jellyfish = std::make_shared<CubeMeshRenderable>(defaultShader, false);
-  // position jellyfish at marble impact location
-  transform = getTranslationMatrix(6.5, -3, 0) * getRotationMatrix(0, 1, 0, 0) *
-              getScaleMatrix(1);
-  jellyfish->setGlobalTransform(transform);
   HierarchicalRenderable::addChild(systemRenderable, jellyfish);
+  animateJellyfish(jellyfish);
 
   // Create fish
   std::string fishModelPath = "../models/fish.obj";
@@ -123,15 +176,9 @@ void initialize_scene(Viewer &viewer) {
   // THE PROGRAM
   // DEBUG ONLY:
   HierarchicalRenderable::addChild(fish, fishLightRenderable);
-  // The fish moves around the center of the scene
-  float duration = 10;
-  auto fishKeyframes = circleAnimation(glm::vec3(0), 7.5, 36);
-  fish->setGlobalTransform(fishKeyframes[0].toMatrix());
-  for (int i = 0; i < fishKeyframes.size(); i++) {
-    auto keyframe = fishKeyframes[i];
-    fish->addGlobalTransformKeyframe(keyframe,
-                                     i * duration / fishKeyframes.size());
-  }
+  transform = getTranslationMatrix(-21, -2.5, -8) *
+              getRotationMatrix(1.5, 0, 1, 0) * getScaleMatrix(1);
+  fish->setGlobalTransform(transform);
 
   // Add gravity to the scene
   auto gravityForceField = std::make_shared<ConstantForceField>(

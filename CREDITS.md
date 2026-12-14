@@ -1,2 +1,3 @@
 - [Sand texture](https://stylizedtextures.com/texture/stylized_sand_002)
 - [Angler Fish](https://sketchfab.com/3d-models/cartoon-anglerfish-7f226597afca429783d8d8a93f5ca796)
+- [Castle](https://www.cgtrader.com/items/6026792/download-page)
