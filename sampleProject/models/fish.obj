@@ -1,6 +1,5 @@
 # Blender 5.2.4 LTS
 # www.blender.org
-mtllib fish.mtl
 o Mesh_Retopo.003
 v 1.517286 3.653739 -0.147004
 v 1.518456 3.622163 -0.194029
