@@ -16,7 +16,23 @@ SpringListRenderable::SpringListRenderable(ShaderProgramPtr shaderProgram, std::
     //Create geometric data
     size_t springNumber =  m_springForceFields.size();
     m_positions.resize(2*springNumber);
-    m_colors.resize(2*springNumber, glm::vec4(0.0,0.0,1.0,1.0));
+    m_colors.resize(2*springNumber, glm::vec4(0.0,1.0,1.0,1.0));
+    m_normals.resize(2*springNumber, glm::vec3(1.0,1.0,1.0));
+
+    update_spring_positions();
+
+    update_all_buffers();
+}
+
+SpringListRenderable::SpringListRenderable(ShaderProgramPtr shaderProgram, std::list<SpringForceFieldPtr>& springForceFields, glm::vec4 color) :
+    MeshRenderable(shaderProgram, false),
+    m_springForceFields(springForceFields)
+{
+    m_mode = GL_LINES;
+    //Create geometric data
+    size_t springNumber =  m_springForceFields.size();
+    m_positions.resize(2*springNumber);
+    m_colors.resize(2*springNumber, color);
     m_normals.resize(2*springNumber, glm::vec3(1.0,1.0,1.0));
 
     update_spring_positions();
@@ -39,7 +55,7 @@ void SpringListRenderable::do_draw()
     update_spring_positions();
     update_positions_buffer();
 
-    glLineWidth(3.0);
+    glLineWidth(8.0);
     MeshRenderable::do_draw();
     glLineWidth(1.0);
 }

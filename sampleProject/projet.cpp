@@ -145,7 +145,8 @@ std::tuple<ParticlePtr, SpringListRenderablePtr> tentacle(Viewer& viewer, Dynami
     //ParticleListRenderablePtr particleListRenderable = std::make_shared<ParticleListRenderable>( instancedShader, particles);
 
     //Create a springListRenderable to efficiently visualize the springs of the system
-    SpringListRenderablePtr springsRenderable = std::make_shared<SpringListRenderable>(flatShader, springForceFields);
+    glm::vec4 color = {0.2, 0.5, 1.0, 1.0};
+    SpringListRenderablePtr springsRenderable = std::make_shared<SpringListRenderable>(flatShader, springForceFields, color);
     //HierarchicalRenderable::addChild( particleListRenderable, springsRenderable );
 
     return {particles[0],springsRenderable};

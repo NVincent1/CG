@@ -25,6 +25,7 @@ public:
      * the springs we want to render.
      */
     SpringListRenderable( ShaderProgramPtr program, std::list<SpringForceFieldPtr>& springForceFields );
+    SpringListRenderable( ShaderProgramPtr program, std::list<SpringForceFieldPtr>& springForceFields, glm::vec4 color);
 
 protected:
     void do_draw();
