@@ -545,17 +545,17 @@ void Viewer::handleEvent()
     else if( m_camera.getBehavior() == Camera::FIRST_PERSON_BEHAVIOR)
     {
         float dt = Duration(clock::now() - m_lastEventHandleTime).count();
- 
+        float speed = 0.5;
         // Translations
 
-        glm::vec3 step = m_keyboard.speed * dt * m_keyboard.normalized_direction();
+        glm::vec3 step = m_keyboard.speed * dt * m_keyboard.normalized_direction() * speed;
         glm::vec3 forward = m_camera.getForward();
         glm::vec3 flat_forward = normalize(forward * glm::vec3(1.0f, 0.0f, 1.0f));
         glm::vec3 flat_right = normalize(m_camera.getRight() * glm::vec3(1.0f, 0.0f, 1.0f));
         glm::vec3 displacement = step.z * flat_forward + step.x * flat_right + step.y * glm::vec3(0.0f, 1.0f, 0.0f);
         
         // Rotations
-        glm::vec2 astep = m_keyboard.aspeed * dt;
+        glm::vec2 astep = m_keyboard.aspeed * dt * speed;
         // f --> (phi, theta) --> (phi', theta') --> f'
         // f --> (phi, theta)
         float theta = std::acos(forward.y);
