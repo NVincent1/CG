@@ -280,9 +280,6 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
       "../../sfmlGraphicsPipeline/shaders/multiTextureNormalFragment.glsl");
   viewer.addShaderProgram(multiTexNormalShader);
 
-  auto frame = std::make_shared<FrameRenderable>(defaultShader);
-  viewer.addRenderable(frame);
-
   // Create dynamic system and renderable
   auto system = std::make_shared<DynamicSystem>();
   auto solver = std::make_shared<EulerExplicitSolver>();
@@ -373,13 +370,7 @@ std::vector<ParticlePtr> initialize_scene(Viewer &viewer) {
       d_direction, d_ambient, d_diffuse, d_specular);
   directionalLight->setGlobalTransform(getTranslationMatrix(lightPosition) *
                                        directionalLight->getGlobalTransform());
-  DirectionalLightRenderablePtr directionalLightRenderable =
-      std::make_shared<DirectionalLightRenderable>(defaultShader,
-                                                   directionalLight);
-  auto localTransformation = getScaleMatrix(0.5);
-  directionalLightRenderable->setLocalTransform(localTransformation);
   viewer.addDirectionalLight(directionalLight);
-  viewer.addRenderable(directionalLightRenderable);
 
   viewer.setBackgroundColor(
       glm::vec4{24.0 / 256, 68.0 / 256, 127.0 / 256, 1.0});
